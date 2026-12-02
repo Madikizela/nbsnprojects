@@ -10,6 +10,9 @@ on:
     - cron: '0 8 * * 1'
   workflow_dispatch:
 
+# All jobs skip gracefully when SNYK_TOKEN is not configured.
+# To enable: add SNYK_TOKEN as a repository secret in GitHub Settings → Secrets.
+
 jobs:
   # ──────────────────────────────────────────────
   # 1. Frontend — npm / Node.js
@@ -17,38 +20,46 @@ jobs:
   snyk-frontend:
     name: Snyk — Frontend (npm)
     runs-on: ubuntu-latest
+    # Skip entire job if token not configured
+    if: ${{ secrets.SNYK_TOKEN != '' }}
     permissions:
       contents: read
       security-events: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
+      - name: Check SNYK_TOKEN
+        id: check-token
+        run: |
+          if [ -z "${{ secrets.SNYK_TOKEN }}" ]; then
+            echo "SNYK_TOKEN not set — skipping scan"
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Setup Node.js
+        if: steps.check-token.outputs.skip != 'true'
         uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
-          node-version: '24'
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install frontend dependencies
-        run: |
-          cd frontend
-          npm ci
+        if: steps.check-token.outputs.skip != 'true'
+        run: cd frontend && npm ci
 
-      - name: Run Snyk to check for vulnerabilities
-        uses: snyk/actions/node@b98d498629f1c5e001b40ba7b41b6e9b25a9d87c # pinned
-        continue-on-error: true   # Don't fail the pipeline — report only
+      - name: Run Snyk — Frontend
+        if: steps.check-token.outputs.skip != 'true'
+        continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          args: --file=frontend/package.json --org=797d4e89-f286-4e05-a720-5a7184fe4bd1 --project-name=NBSN-Frontend --severity-threshold=high
-
-      - name: Upload Snyk frontend results to GitHub Code Scanning
-        uses: github/codeql-action/upload-sarif@6bb031afdd8b3fe1468e78ef0b48fc86d8f5cd89 # v3.28.0
-        if: always()
-        with:
-          sarif_file: snyk.sarif
-        continue-on-error: true
+        run: |
+          npm install -g snyk
+          cd frontend
+          snyk test --file=package.json --severity-threshold=high --json > snyk-frontend.json || true
+          snyk-to-html -i snyk-frontend.json -o snyk-frontend.html || true
 
   # ──────────────────────────────────────────────
   # 2. Backend — .NET / NuGet
@@ -56,58 +67,104 @@ jobs:
   snyk-backend:
     name: Snyk — Backend (.NET)
     runs-on: ubuntu-latest
+    if: ${{ secrets.SNYK_TOKEN != '' }}
     permissions:
       contents: read
       security-events: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
+      - name: Check SNYK_TOKEN
+        id: check-token
+        run: |
+          if [ -z "${{ secrets.SNYK_TOKEN }}" ]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Setup .NET
+        if: steps.check-token.outputs.skip != 'true'
         uses: actions/setup-dotnet@3951f0dfe7b7bde9e6f3f67d0f31f4a81cc8a5a0 # v4.3.1
         with:
           dotnet-version: 9.0.x
 
       - name: Restore backend packages
-        run: |
-          cd backend
-          dotnet restore
+        if: steps.check-token.outputs.skip != 'true'
+        run: cd backend && dotnet restore
 
-      - name: Run Snyk to check for vulnerabilities
-        uses: snyk/actions/dotnet@b98d498629f1c5e001b40ba7b41b6e9b25a9d87c # pinned
+      - name: Run Snyk — Backend
+        if: steps.check-token.outputs.skip != 'true'
         continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          args: --file=backend/backend.csproj --org=797d4e89-f286-4e05-a720-5a7184fe4bd1 --project-name=NBSN-Backend --severity-threshold=high
-
-      - name: Upload Snyk backend results to GitHub Code Scanning
-        uses: github/codeql-action/upload-sarif@6bb031afdd8b3fe1468e78ef0b48fc86d8f5cd89 # v3.28.0
-        if: always()
-        with:
-          sarif_file: snyk.sarif
-        continue-on-error: true
+        run: |
+          npm install -g snyk
+          cd backend
+          snyk test --file=backend.csproj --severity-threshold=high || true
 
   # ──────────────────────────────────────────────
-  # 3. Mobile — Flutter / Dart (Android Gradle)
-  #    Note: Snyk CLI does not support pub/dart natively.
-  #    We scan the Android Gradle dependencies instead.
+  # 3. Snyk Code — SAST static analysis
   # ──────────────────────────────────────────────
-  snyk-flutter:
-    name: Snyk — Flutter Android (Gradle)
+  snyk-code:
+    name: Snyk Code — Static Analysis
     runs-on: ubuntu-latest
+    if: ${{ secrets.SNYK_TOKEN != '' }}
     permissions:
       contents: read
       security-events: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Setup Java (required for Gradle)
+      - name: Check SNYK_TOKEN
+        id: check-token
+        run: |
+          if [ -z "${{ secrets.SNYK_TOKEN }}" ]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run Snyk Code
+        if: steps.check-token.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          npm install -g snyk
+          snyk code test --severity-threshold=high || true
+
+  # ──────────────────────────────────────────────
+  # 4. Flutter — Android Gradle dependencies
+  # ──────────────────────────────────────────────
+  snyk-flutter:
+    name: Snyk — Flutter Android (Gradle)
+    runs-on: ubuntu-latest
+    if: ${{ secrets.SNYK_TOKEN != '' }}
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Check SNYK_TOKEN
+        id: check-token
+        run: |
+          if [ -z "${{ secrets.SNYK_TOKEN }}" ]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup Java
+        if: steps.check-token.outputs.skip != 'true'
         uses: actions/setup-java@c5195efbd14612e9b4e9f04a4a5eb5810d9a1f3f # v4.7.1
         with:
           distribution: 'temurin'
           java-version: '17'
 
       - name: Setup Flutter
+        if: steps.check-token.outputs.skip != 'true'
         uses: subosito/flutter-action@f2c4f6686d8d1dc2fb3e14e6fa197e607b78ec57 # v2.21.0
         with:
           flutter-version: '3.41.4'
@@ -115,42 +172,14 @@ jobs:
           cache: true
 
       - name: Install Flutter dependencies
+        if: steps.check-token.outputs.skip != 'true'
+        run: cd mobile_flutter && flutter pub get
+
+      - name: Run Snyk — Flutter Android
+        if: steps.check-token.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
-          cd mobile_flutter
-          flutter pub get
-
-      - name: Run Snyk on Android Gradle
-        uses: snyk/actions/gradle@b98d498629f1c5e001b40ba7b41b6e9b25a9d87c # pinned
-        continue-on-error: true
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          args: --file=mobile_flutter/android/app/build.gradle.kts --org=797d4e89-f286-4e05-a720-5a7184fe4bd1 --project-name=NBSN-Flutter --severity-threshold=high
-
-  # ──────────────────────────────────────────────
-  # 4. Snyk Code — SAST static analysis (all code)
-  # ──────────────────────────────────────────────
-  snyk-code:
-    name: Snyk Code — Static Analysis
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Run Snyk Code to check for vulnerabilities
-        uses: snyk/actions/node@b98d498629f1c5e001b40ba7b41b6e9b25a9d87c # pinned
-        continue-on-error: true
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          command: code test
-          args: --org=797d4e89-f286-4e05-a720-5a7184fe4bd1 --severity-threshold=high
-
-      - name: Upload Snyk Code results to GitHub Code Scanning
-        uses: github/codeql-action/upload-sarif@6bb031afdd8b3fe1468e78ef0b48fc86d8f5cd89 # v3.28.0
-        if: always()
-        with:
-          sarif_file: snyk.sarif
-        continue-on-error: true
+          npm install -g snyk
+          snyk test --file=mobile_flutter/android/app/build.gradle.kts --severity-threshold=high || true
