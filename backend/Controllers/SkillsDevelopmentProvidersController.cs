@@ -454,10 +454,14 @@ namespace backend.Controllers
             var adminEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "System Admin";
             var action = request.Active ? "SDP_ENABLED" : "SDP_DISABLED";
             var description = $"SDP '{sdp.Name}' was {(request.Active ? "enabled" : "disabled")} by {adminEmail}. {sdp.Users.Count} sub-user(s) updated. Previous status: {previousStatus}.";
-            await AuditLogHelper.LogAsync(_context, action, description, "SDP", sdp.Id, sdp.Name, adminEmail,
-                metadata: $"{{\"previousStatus\":\"{previousStatus}\",\"newStatus\":\"{newSdpStatus}\",\"usersAffected\":{sdp.Users.Count}}}");
+            try
+            {
+                await AuditLogHelper.LogAsync(_context, action, description, "SDP", sdp.Id, sdp.Name, adminEmail,
+                    metadata: $"{{\"previousStatus\":\"{previousStatus}\",\"newStatus\":\"{newSdpStatus}\",\"usersAffected\":{sdp.Users.Count}}}");
+            }
+            catch (Exception auditEx) { _logger.LogWarning(auditEx, "Audit log failed for SDP status change"); }
 
-            // Send email notification to all sub-users informing them of the status change
+            // Send email notification — non-fatal if email service is unavailable
             var statusVerb = request.Active ? "re-enabled" : "disabled";
             var statusEmoji = request.Active ? "✅" : "🚫";
             var emailSubject = $"{statusEmoji} Your NBSN account has been {statusVerb}";
