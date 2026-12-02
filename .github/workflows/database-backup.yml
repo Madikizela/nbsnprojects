@@ -1,4 +1,4 @@
-name: Daily Database Backup
+﻿name: Daily Database Backup
 
 on:
   schedule:
@@ -22,7 +22,7 @@ jobs:
 
       - name: Upload backup artifact
         # Pinned to SHA for supply-chain security
-        uses: actions/upload-artifact@65c4c4a1ddee5f44b2b97de57c5a8c66abb9ca57 # v4.6.0
+        uses: actions/upload-artifact@v4
         with:
           name: db-backup-${{ github.run_number }}
           path: "*.dump"
