@@ -1,4 +1,4 @@
-name: Artillery Load Test
+﻿name: Artillery Load Test
 
 on:
   workflow_dispatch:
@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: '24'
 
@@ -41,7 +41,7 @@ jobs:
           artillery report report.json --output report.html
 
       - name: Upload Artillery Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@65c4c4a1ddee5f44b2b97de57c5a8c66abb9ca57 # v4.6.0
         if: always()
         with:
           name: artillery-report

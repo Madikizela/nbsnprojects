@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const { Pool } = require('pg');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
@@ -8,7 +8,7 @@ const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 5001; // Different port from the main backend
-const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'GQbHycf1uFOsWncLBQokFZD2yKJHlwl1MmxvxXkNx2I='; // Base64 encoded key matching frontend
+const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || (() => { throw new Error('ENCRYPTION_KEY env var required'); })(); // Base64 encoded key matching frontend
 
 // Middleware
 app.use(cors());
@@ -20,7 +20,7 @@ const pgClient = new Pool({
     port: process.env.DB_PORT || 5432,
     database: process.env.DB_NAME || 'rlms',
     user: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || '12345',
+    password: process.env.DB_PASSWORD || (() => { throw new Error('DB_PASSWORD env var required'); })(),
     max: 20,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 2000,
@@ -35,7 +35,7 @@ pgClient.connect().then(() => {
 });
 
 // JWT Secret (should match backend)
-const JWT_SECRET = process.env.JWT_SECRET || 'YourSuperSecretKeyThatIsAtLeast32CharactersLong!';
+const JWT_SECRET = process.env.JWT_SECRET || (() => { throw new Error('JWT_SECRET env var required'); })();
 
 // Email Configuration - Gmail SMTP
 const emailConfig = {
@@ -43,12 +43,12 @@ const emailConfig = {
     port: parseInt(process.env.SMTP_PORT || '587'),
     secure: false,
     auth: {
-        user: process.env.SMTP_USER || 'madikizela21517799@gmail.com',
-        pass: process.env.SMTP_PASS || 'quqeqfrygbypxoun'
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS
     }
 };
 
-const FROM_EMAIL = process.env.FROM_EMAIL || 'madikizela21517799@gmail.com';
+const FROM_EMAIL = process.env.FROM_EMAIL;
 const FROM_NAME = process.env.FROM_NAME || 'NBSN Team';
 
 // Create email transporter with debug enabled

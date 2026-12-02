@@ -3,8 +3,10 @@ using backend.Services.Interfaces;
 namespace backend.Services
 {
     /// <summary>
-    /// Mock implementation of virus scanning service for development and testing
-    /// In production, this should be replaced with a real antivirus integration
+    /// Mock virus scanning service — DEVELOPMENT ONLY.
+    /// In production: replace with a real AV integration (ClamAV, Defender, etc.).
+    /// This service checks magic bytes for executable signatures and blocks
+    /// obviously dangerous files; it does NOT scan for actual malware.
     /// </summary>
     public class MockVirusScanningService : IVirusScanningService
     {
@@ -83,29 +85,44 @@ namespace backend.Services
                 var scanDelay = Math.Min(fileContent.Length / 1000, 2000); // Max 2 seconds
                 await Task.Delay(scanDelay);
 
-                var contentString = System.Text.Encoding.UTF8.GetString(fileContent);
+                // Block files with executable magic bytes regardless of extension
                 var isInfected = false;
                 string? threatName = null;
 
-                // Check for simulated malicious patterns
-                foreach (var pattern in _maliciousPatterns)
+                // MZ (Windows PE), ELF (Linux), Mach-O, shell scripts
+                var dangerousHeaders = new byte[][]
                 {
-                    if (fileName.ToLower().Contains(pattern.ToLower()) || 
-                        contentString.Contains(pattern))
+                    new byte[] { 0x4D, 0x5A },              // MZ — Windows PE
+                    new byte[] { 0x7F, 0x45, 0x4C, 0x46 }, // ELF — Linux binary
+                    new byte[] { 0xCA, 0xFE, 0xBA, 0xBE }, // Mach-O
+                    new byte[] { 0x23, 0x21 },              // #! — shebang/script
+                };
+                foreach (var header in dangerousHeaders)
+                {
+                    if (fileContent.Length >= header.Length &&
+                        fileContent.Take(header.Length).SequenceEqual(header))
                     {
                         isInfected = true;
-                        threatName = $"Mock.Threat.{pattern.Replace(".", "_")}";
+                        threatName = "Blocked.ExecutableMagicBytes";
                         break;
                     }
                 }
 
-                // Simulate occasional false positives (1% chance)
-                if (!isInfected && _random.Next(1, 101) == 1)
+                // Also check simulated malicious filename patterns
+                if (!isInfected)
                 {
-                    isInfected = true;
-                    threatName = "Mock.Threat.Suspicious_Pattern";
+                foreach (var pattern in _maliciousPatterns)
+                {
+                    if (fileName.ToLower().Contains(pattern.ToLower()))
+                    {
+                        isInfected = true;
+                        threatName = $"Blocked.SuspiciousFilename.{pattern.Replace(".", "_")}";
+                        break;
+                    }
+                }
                 }
 
+                // Remove random false positives — unreliable in production
                 var result = new VirusScanResult
                 {
                     IsClean = !isInfected,

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using backend.Models;
@@ -9,6 +10,7 @@ using QuestPDF.Infrastructure;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class AttendanceTrackingController : ControllerBase
@@ -1125,6 +1127,8 @@ namespace backend.Controllers
                                     var url = $"{baseUrlForFiles2}/{storedPath.TrimStart('/', '\\')}";
                                     using var hc = new System.Net.Http.HttpClient();
                                     hc.Timeout = TimeSpan.FromSeconds(5);
+                                    // GetAwaiter().GetResult() is acceptable here because
+                                    // this runs inside a synchronous QuestPDF rendering callback
                                     var bytes = hc.GetByteArrayAsync(url).GetAwaiter().GetResult();
                                     return bytes.Length > 0 ? bytes : null;
                                 }

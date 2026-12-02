@@ -1,10 +1,12 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using backend.Models;
 using backend.Models.DTOs;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/assessments")]
     public class AssessmentsController : ControllerBase

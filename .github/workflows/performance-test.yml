@@ -1,4 +1,4 @@
-name: Performance & Load Testing
+﻿name: Performance & Load Testing
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Setup k6
         run: |
@@ -47,7 +47,7 @@ jobs:
           k6 run --out json=stress-test-results.json k6/stress-test.js
 
       - name: Upload test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@65c4c4a1ddee5f44b2b97de57c5a8c66abb9ca57 # v4.6.0
         if: always()
         with:
           name: k6-test-results

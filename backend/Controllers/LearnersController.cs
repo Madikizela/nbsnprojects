@@ -774,10 +774,14 @@ namespace backend.Controllers
                 }
             }
 
-            // Generate unique filename
-            var extension = Path.GetExtension(photo.FileName);
+            // Sanitise extension and prevent path traversal
+            var rawExt = Path.GetExtension(photo.FileName);
+            var allowedPhotoExts = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            var extension = allowedPhotoExts.Contains(rawExt.ToLower()) ? rawExt.ToLower() : ".jpg";
             var fileName = $"learner_{id}_{DateTime.UtcNow.Ticks}{extension}";
-            var filePath = Path.Combine(uploadsDir, fileName);
+            var filePath = Path.GetFullPath(Path.Combine(uploadsDir, fileName));
+            if (!filePath.StartsWith(Path.GetFullPath(uploadsDir)))
+                return BadRequest(new { message = "Invalid file path." });
 
             // Save file
             using (var stream = new FileStream(filePath, FileMode.Create))

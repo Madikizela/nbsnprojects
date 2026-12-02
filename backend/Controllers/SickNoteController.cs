@@ -79,10 +79,15 @@ namespace backend.Controllers
                     Directory.CreateDirectory(uploadsDir);
                 }
 
-                // Generate unique filename
-                var extension = Path.GetExtension(file.FileName) ?? ".jpg";
+                // Generate unique filename — sanitise extension to prevent path traversal
+                var rawExt = Path.GetExtension(file.FileName) ?? ".jpg";
+                var allowedExts = new[] { ".jpg", ".jpeg", ".png", ".pdf" };
+                var extension = allowedExts.Contains(rawExt.ToLower()) ? rawExt.ToLower() : ".jpg";
                 var fileName = $"sicknote_{dto.LearnerId}_{DateTime.UtcNow.Ticks}{extension}";
-                var finalPath = Path.Combine(uploadsDir, fileName);
+                // Ensure the final path stays inside the upload directory (prevent traversal)
+                var finalPath = Path.GetFullPath(Path.Combine(uploadsDir, fileName));
+                if (!finalPath.StartsWith(Path.GetFullPath(uploadsDir)))
+                    return BadRequest(new { message = "Invalid file path." });
 
                 _logger.LogInformation("Saving sick note to {Path}", finalPath);
 

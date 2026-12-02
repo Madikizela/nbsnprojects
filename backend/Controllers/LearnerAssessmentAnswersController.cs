@@ -7,6 +7,7 @@ using backend.Services.Interfaces;
 
 namespace backend.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/LearnerAssessmentAnswers")]
     public class LearnerAssessmentAnswersController : ControllerBase
@@ -230,10 +231,14 @@ namespace backend.Controllers
                 {
                     if (file.Length == 0) continue;
 
-                    // Generate unique filename
-                    var fileExtension = Path.GetExtension(file.FileName);
+                    // Sanitise extension to prevent path traversal
+                    var rawFileExt = Path.GetExtension(file.FileName);
+                    var allowedFileExts = new[] { ".jpg", ".jpeg", ".png", ".pdf" };
+                    var fileExtension = allowedFileExts.Contains(rawFileExt.ToLower()) ? rawFileExt.ToLower() : ".jpg";
                     var fileName = $"learner_{dto.LearnerId}_assessment_{dto.AssessmentId}_{dto.AssessmentType.ToLower()}_q{dto.QuestionNumber}_{(dto.IsRemedial ? "remedial_" : "")}{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid().ToString().Substring(0, 8)}{fileExtension}";
-                    var filePath = Path.Combine(uploadsPath, fileName);
+                    var filePath = Path.GetFullPath(Path.Combine(uploadsPath, fileName));
+                    if (!filePath.StartsWith(Path.GetFullPath(uploadsPath)))
+                        return BadRequest(new { message = "Invalid file path." });
 
                     // Save file
                     using (var stream = new FileStream(filePath, FileMode.Create))

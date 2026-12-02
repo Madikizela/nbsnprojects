@@ -407,6 +407,7 @@ const Login: React.FC<{ expiredMessage?: string | null }> = ({ expiredMessage })
                   placeholder="you@example.com"
                   value={email}
                   onChange={handleEmailChange}
+                  autoComplete="email"
                 />
                 {email && !emailError && <i className="bi bi-check-circle-fill" style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', color:'#10b981', fontSize:16 }}></i>}
               </div>
@@ -430,6 +431,7 @@ const Login: React.FC<{ expiredMessage?: string | null }> = ({ expiredMessage })
                   placeholder="Enter your password"
                   value={password}
                   onChange={handlePasswordChange}
+                  autoComplete="current-password"
                   style={{ paddingRight:48 }}
                 />
                 <button type="button" onClick={() => setShowPassword(!showPassword)}
