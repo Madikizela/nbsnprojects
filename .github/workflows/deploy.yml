@@ -1,4 +1,4 @@
-name: CI/CD Pipeline
+﻿name: CI/CD Pipeline
 
 on:
   push:
@@ -13,7 +13,7 @@ jobs:
   # ──────────────────────────────────────────────
   build-backend:
     name: Build & Lint Backend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
@@ -35,7 +35,7 @@ jobs:
   # ──────────────────────────────────────────────
   build-frontend:
     name: Build & Lint Frontend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 

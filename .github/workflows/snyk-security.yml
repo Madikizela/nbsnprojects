@@ -11,7 +11,7 @@ on:
 jobs:
   check-token:
     name: Check SNYK_TOKEN is configured
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Verify token exists
         env:
@@ -28,7 +28,7 @@ jobs:
   snyk-frontend:
     name: Snyk — Frontend (npm)
     needs: check-token
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       security-events: write
@@ -57,7 +57,7 @@ jobs:
   snyk-backend:
     name: Snyk — Backend (.NET)
     needs: check-token
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -83,7 +83,7 @@ jobs:
   snyk-code:
     name: Snyk Code — Static Analysis
     needs: check-token
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -100,7 +100,7 @@ jobs:
   snyk-flutter:
     name: Snyk — Flutter Android (Gradle)
     needs: check-token
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
