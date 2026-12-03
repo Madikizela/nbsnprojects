@@ -783,8 +783,16 @@ namespace backend.Controllers
             if (!filePath.StartsWith(Path.GetFullPath(uploadsDir)))
                 return BadRequest(new { message = "Invalid file path." });
 
+            var baseFull = Path.GetFullPath(uploadsDir);
+            var fullPath = Path.GetFullPath(filePath);
+            if (!fullPath.StartsWith(baseFull + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && fullPath != baseFull)
+            {
+                return BadRequest(new { message = "Invalid file path" });
+            }
+
             // Save file
-            using (var stream = new FileStream(filePath, FileMode.Create))
+            using (var stream = new FileStream(fullPath, FileMode.Create))
             {
                 await photo.CopyToAsync(stream);
             }
